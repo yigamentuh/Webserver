@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <h1><center>WebSocket Robot Grid</center></h1>
+  <style>
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(10, 40px);
+      grid-template-rows: repeat(10, 40px);
+      gap: 1px;
+      transform: scaleY(-1); /* Flip grid to have (0,0) at the bottom left */
+    }
+
+    .grid-cell {
+      background-color: lightgray;
+      border: 1px solid black;
+      height: 40px;
+    }
+
+    .robot {
+      width: 13px;
+      height: 10px;
+      transform-origin: center center; /* Set the rotation origin to the center of the robot */
+      position: relative;
+      top: -10.5px;
+      left: -13.6px;
+    }
+
+    .robot.north {
+      transform: rotate(180deg);
+    }
+
+    .robot.east {
+      transform: rotate(90deg);
+    }
+
+    .robot.south {
+      transform: rotate(360deg);
+    }
+
+    .robot.west {
+      transform: rotate(270deg);
+    }
+
+    .robot.red {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='4' y='1' width='12' height='18' rx='4' fill='crimson' stroke='black'/%3E%3Crect x='6' y='5' width='8' height='4' rx='1' fill='white'/%3E%3Crect x='6' y='14' width='8' height='2' rx='1' fill='white'/%3E%3C/svg%3E");
+      background-size: contain;
+      background-repeat: no-repeat;
+      width: 20px;
+      height: 20px;
+    }
+    .robot.blue {
+     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='4' y='1' width='12' height='18' rx='4' fill='royalblue' stroke='black'/%3E%3Crect x='6' y='5' width='8' height='4' rx='1' fill='white'/%3E%3Crect x='6' y='14' width='8' height='2' rx='1' fill='white'/%3E%3C/svg%3E");
+      background-size: contain;
+      background-repeat: no-repeat;
+      width: 20px;
+      height: 20px;
+    }
+    .robot.yellow {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='4' y='1' width='12' height='18' rx='4' fill='gold' stroke='black'/%3E%3Crect x='6' y='5' width='8' height='4' rx='1' fill='white'/%3E%3Crect x='6' y='14' width='8' height='2' rx='1' fill='white'/%3E%3C/svg%3E");
+      background-size: contain;
+      background-repeat: no-repeat;
+      width: 20px;
+      height: 20px;
+    }
+    .robot.green {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='4' y='1' width='12' height='18' rx='4' fill='limegreen' stroke='black'/%3E%3Crect x='6' y='5' width='8' height='4' rx='1' fill='white'/%3E%3Crect x='6' y='14' width='8' height='2' rx='1' fill='white'/%3E%3C/svg%3E");
+      background-size: contain;
+      background-repeat: no-repeat;
+      width: 20px;
+      height: 20px;
+    }
+
+    .robot-info {
+      text-align: center;
+      font-weight: bold;
+    }
+
+  </style>
+</head>
+<body>
+<div class="grid">
+  <!-- Cells will be dynamically added here -->
+</div>
+<div class="robot-info">
+  <div class="robot-info-item" id="robot-1-info">Robot 1 (red): <span class="robot-data red-data"></span></div>
+  <div class="robot-info-item" id="robot-2-info">Robot 2 (blue): <span class="robot-data blue-data"></span></div>
+  <div class="robot-info-item" id="robot-3-info">Robot 3 (yellow): <span class="robot-data yellow-data"></span></div>
+  <div class="robot-info-item" id="robot-4-info">Robot 4 (green): <span class="robot-data green-data"></span></div>
+</div>
+
+<script>
+  // Initialize the robot data array
+  const initialRobotData = [
+    { x: 5, y: 5, direction: "North", color: "red" },
+    { x: 6, y: 6, direction: "South", color: "blue" },
+    { x: 7, y: 7, direction: "East", color: "yellow" },
+    { x: 8, y: 8, direction: "West", color: "green" }
+  ];
+
+  // Call updateGrid and updateRobotInfo with initial data
+  updateGrid(initialRobotData);
+  updateRobotInfo(initialRobotData);
+
+  function updateGrid(robotData) {
+    const grid = document.querySelector('.grid');
+    grid.innerHTML = '';
+
+    for (let y = 0; y < 10; y++) {
+      for (let x = 0; x < 10; x++) {
+        const cell = document.createElement('div');
+        cell.classList.add('grid-cell');
+        const robot = robotData.find((r) => r.x === x && r.y === y);
+
+        if (robot) {
+          const robotElement = document.createElement('div');
+          robotElement.classList.add('robot');
+          robotElement.classList.add(robot.color.toLowerCase());
+          robotElement.classList.add(robot.direction.toLowerCase());
+          cell.appendChild(robotElement);
+        }
+
+        grid.appendChild(cell);
+      }
+    }
+  }
+  
+  const socket = new WebSocket('ws://localhost:3000'); // Replace with your WebSocket server URL
+
+  // Handle incoming WebSocket messages
+  socket.addEventListener('message', (event) => {
+    const robotData = JSON.parse(event.data);
+    updateGrid(robotData);
+    updateRobotInfo(robotData);
+  });
+
+  // Request initial robot data from the server
+  socket.addEventListener('open', () => {
+    socket.send('get-robot-data');
+  });
+
+  function updateRobotInfo(robotData) {
+    robotData.forEach((robot, index) => {
+      const orientationData = `${robot.direction} (${robot.x}, ${robot.y})`;
+      document.querySelector(`#robot-${index + 1}-info .robot-data.${robot.color}-data`).textContent = orientationData;
+    });
+  }
+</script>
+</body>
+</html>
